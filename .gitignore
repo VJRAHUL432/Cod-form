@@ -1,0 +1,25 @@
+node_modules
+.cache
+build
+.env
+.env.*
+!.env.example
+
+# Prisma
+prisma/*.sqlite
+prisma/*.sqlite-journal
+
+# Shopify CLI
+.shopify
+.cache
+dist
+
+# Editors / OS
+.DS_Store
+.vscode
+.idea
+*.log
+
+# Codegen
+graphql.schema.json
+.graphqlrc
