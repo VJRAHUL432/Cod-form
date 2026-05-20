@@ -1,0 +1,28 @@
+{% comment %}
+  Inline COD form (alternative to popup) - merchant drops it directly
+  on the product page beneath the buy buttons.
+{% endcomment %}
+
+<div
+  class="cod-form-embed"
+  data-cod-embed
+  data-product-id="{{ product.id }}"
+  data-variant-id="{{ product.selected_or_first_available_variant.id }}"
+  data-product-title="{{ product.title | escape }}"
+  data-price="{{ product.selected_or_first_available_variant.price }}"
+  data-currency="{{ shop.currency }}"
+  data-shop="{{ shop.permanent_domain }}"
+>
+  <div class="cod-form-embed__placeholder">Loading order form…</div>
+</div>
+
+{{ 'cod-form.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'cod-form.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "COD Form (embed)",
+  "target": "section",
+  "settings": []
+}
+{% endschema %}

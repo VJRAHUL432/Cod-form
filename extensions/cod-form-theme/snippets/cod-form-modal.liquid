@@ -1,0 +1,11 @@
+{% comment %}
+  Hidden modal markup injected by cod-form.js when the popup layout is in use.
+  Kept as a snippet so theme designers can override structure if desired.
+{% endcomment %}
+<div id="cod-form-modal" class="cod-form-modal" hidden>
+  <div class="cod-form-modal__backdrop" data-cod-close></div>
+  <div class="cod-form-modal__panel" role="dialog" aria-modal="true" aria-labelledby="cod-form-headline">
+    <button type="button" class="cod-form-modal__close" data-cod-close aria-label="Close">&times;</button>
+    <div class="cod-form-modal__body" data-cod-body></div>
+  </div>
+</div>

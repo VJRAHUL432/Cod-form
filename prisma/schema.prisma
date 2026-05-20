@@ -1,0 +1,144 @@
+// Cod-form Prisma schema
+//
+// SQLite for development; swap provider to "postgresql" for production
+// and add JSON columns where indicated.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// --- Shopify session storage (used by @shopify/shopify-app-session-storage-prisma) ---
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+}
+
+// --- App-level shop settings ---
+model ShopSettings {
+  id                String   @id @default(cuid())
+  shop              String   @unique
+  enabled           Boolean  @default(true)
+  // financial status to use when creating COD orders: "pending" or "paid"
+  financialStatus   String   @default("pending")
+  // tag added to every COD order
+  orderTag          String   @default("COD")
+  // optional COD fee (minor units), surcharge added as line item
+  codFeeCents       Int      @default(0)
+  codFeeLabel       String   @default("Cash on Delivery Fee")
+  // OTP enforcement
+  otpRequired       Boolean  @default(false)
+  otpProvider       String   @default("twilio") // twilio | msg91 | whatsapp
+  // Pixel IDs
+  metaPixelId       String?
+  tiktokPixelId     String?
+  googleTagId       String?
+  // Sheets export
+  sheetsSpreadsheetId String?
+  sheetsTabName     String   @default("Orders")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+// --- Form designer config (one per shop, JSON blob) ---
+model FormConfig {
+  id          String   @id @default(cuid())
+  shop        String   @unique
+  // JSON: { fields: [...], style: {...}, labels: {...}, layout: "popup|embed", buttonText, etc. }
+  config      String   @default("{}")
+  updatedAt   DateTime @updatedAt
+}
+
+// --- OTP sessions (short-lived) ---
+model OtpSession {
+  id         String   @id @default(cuid())
+  shop       String
+  phone      String
+  codeHash   String
+  attempts   Int      @default(0)
+  verified   Boolean  @default(false)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  @@index([shop, phone])
+}
+
+// --- Captured form data before submit (for abandoned recovery) ---
+model AbandonedForm {
+  id         String   @id @default(cuid())
+  shop       String
+  phone      String?
+  email      String?
+  name       String?
+  address    String?
+  // JSON: cart items snapshot
+  cart       String   @default("[]")
+  // JSON: arbitrary captured fields
+  fields     String   @default("{}")
+  recovered  Boolean  @default(false)
+  recoveredOrderId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  @@index([shop, createdAt])
+}
+
+// --- Upsell / downsell / quantity offers ---
+model Upsell {
+  id           String   @id @default(cuid())
+  shop         String
+  // "pre" (in form) | "post" (post-purchase) | "quantity" (qty offer) | "downsell"
+  kind         String
+  enabled      Boolean  @default(true)
+  // JSON: { triggerProductIds, offerProductId, discountType, discountValue,
+  //         minQty, buyX, getY, headline, description, image }
+  config       String   @default("{}")
+  priority     Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  @@index([shop, kind])
+}
+
+// --- Mirror of orders we created (for analytics, sheets, dedupe) ---
+model OrderRecord {
+  id              String   @id @default(cuid())
+  shop            String
+  shopifyOrderId  String?  @unique
+  shopifyOrderName String?
+  customerName    String
+  phone           String
+  email           String?
+  address1        String
+  address2        String?
+  city            String?
+  province        String?
+  country         String?
+  zip             String?
+  // JSON: line items [{ variantId, quantity, price }]
+  items           String   @default("[]")
+  totalCents      Int      @default(0)
+  currency        String   @default("USD")
+  status          String   @default("created") // created | confirmed | cancelled | fulfilled
+  source          String   @default("cod-form") // cod-form | abandoned-recovery
+  // pixel + utm
+  utm             String   @default("{}")
+  syncedToSheets  Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  @@index([shop, createdAt])
+}
